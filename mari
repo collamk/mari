@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Для Мари</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink:    #0d0a0e;
+    --dark:   #130f16;
+    --panel:  #1c1624;
+    --rose:   #c8667a;
+    --gold:   #c9a96e;
+    --cream:  #f5ede0;
+    --muted:  rgba(245,237,224,.45);
+    --serif:  'Cormorant Garamond', Georgia, serif;
+    --sans:   'Inter', system-ui, sans-serif;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--ink);
+    color: var(--cream);
+    overflow: hidden;
+    font-family: var(--sans);
+  }
+
+  /* ── CANVAS DE PARTÍCULAS ── */
+  #canvas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+
+  /* ── PANTALLAS ── */
+  .scene {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 24px;
+    opacity: 0; visibility: hidden;
+    transition: opacity .9s ease;
+    z-index: 1;
+  }
+  .scene.live {
+    opacity: 1; visibility: visible;
+  }
+
+  /* ── LÍNEA DECORATIVA ── */
+  .ornament {
+    display: flex; align-items: center; gap: 18px;
+    margin-bottom: 36px;
+    color: var(--gold);
+    font-size: .7rem; letter-spacing: .25em;
+    text-transform: uppercase;
+    opacity: .6;
+  }
+  .ornament::before, .ornament::after {
+    content: '';
+    flex: 1; max-width: 80px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold));
+  }
+  .ornament::after { background: linear-gradient(90deg, var(--gold), transparent); }
+
+  /* ══════════════ SCENE 1 ══════════════ */
+  #s1 .headline {
+    font-family: var(--serif);
+    font-size: clamp(2.8rem, 8vw, 5.2rem);
+    font-weight: 300;
+    line-height: 1.08;
+    text-align: center;
+    letter-spacing: -.01em;
+    margin-bottom: 28px;
+  }
+  #s1 .headline em {
+    font-style: italic;
+    color: var(--rose);
+  }
+  #s1 .sub {
+    font-size: clamp(.9rem, 2.2vw, 1.05rem);
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.75;
+    text-align: center;
+    max-width: 420px;
+    margin-bottom: 52px;
+    letter-spacing: .01em;
+  }
+
+  .btn-row {
+    display: flex; gap: 16px; align-items: center;
+  }
+
+  .btn {
+    padding: 15px 40px;
+    border-radius: 60px;
+    font-family: var(--sans);
+    font-size: .85rem;
+    font-weight: 400;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all .35s ease;
+  }
+
+  #yesBtn {
+    background: var(--rose);
+    color: #fff;
+    box-shadow: 0 0 0 0 rgba(200,102,122,.4);
+    animation: pulse 2.4s ease infinite;
+  }
+  #yesBtn:hover {
+    background: #d97a8c;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(200,102,122,.4);
+    animation: none;
+  }
+
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(200,102,122,.4); }
+    50%      { box-shadow: 0 0 0 14px rgba(200,102,122,0); }
+  }
+
+  #noBtn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(245,237,224,.15);
+    white-space: nowrap;
+    transition: left .22s ease, top .22s ease, opacity .25s ease;
+  }
+  #noBtn.running {
+    position: fixed;
+    transition: left .22s ease, top .22s ease;
+  }
+  #noBtn:hover { opacity: .4; }
+
+  /* ══════════════ SCENE 2 ══════════════ */
+  #s2 { overflow-y: auto; padding: 48px 24px; }
+
+  #s2 .sec-title {
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 300;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  #s2 .sec-hint {
+    font-size: .8rem;
+    font-weight: 400;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(245,237,224,.55);
+    text-align: center;
+    margin-bottom: 44px;
+  }
+
+  .letters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    width: 100%; max-width: 780px;
+    margin-bottom: 44px;
+  }
+
+  .letter-card {
+    background: var(--panel);
+    border: 1px solid rgba(201,169,110,.08);
+    border-radius: 16px;
+    padding: 28px 24px;
+    cursor: pointer;
+    transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 120px;
+  }
+  .letter-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(201,169,110,.06) 0%, transparent 70%);
+    opacity: 0; transition: opacity .35s;
+  }
+  .letter-card:hover { transform: translateY(-4px); box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+  .letter-card:hover::before { opacity: 1; }
+  .letter-card:hover { border-color: rgba(201,169,110,.22); }
+
+  .lc-front, .lc-back {
+    position: absolute; inset: 28px 24px;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    transition: opacity .4s ease, transform .4s ease;
+  }
+  .lc-front {
+    opacity: 1; transform: translateY(0);
+    pointer-events: none;
+  }
+  .lc-back {
+    opacity: 0; transform: translateY(8px);
+    pointer-events: none;
+  }
+
+  .lc-icon {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+  }
+  .lc-title {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    font-weight: 400;
+    color: var(--gold);
+    letter-spacing: .02em;
+  }
+  .lc-text {
+    font-size: .9rem;
+    font-weight: 400;
+    color: rgba(245,237,224,.75);
+    line-height: 1.65;
+  }
+
+  .letter-card.revealed .lc-front { opacity: 0; transform: translateY(-8px); }
+  .letter-card.revealed .lc-back  { opacity: 1; transform: translateY(0); }
+  .letter-card.revealed { border-color: rgba(200,102,122,.25); cursor: default; }
+
+  /* progress dots */
+  .progress-dots {
+    display: flex; gap: 8px; margin-bottom: 32px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(245,237,224,.15);
+    transition: background .3s ease, transform .3s ease;
+  }
+  .dot.done { background: var(--rose); transform: scale(1.15); }
+
+  .btn-continue {
+    padding: 15px 44px;
+    border-radius: 60px;
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid rgba(245,237,224,.25);
+    font-family: var(--sans);
+    font-size: .85rem; letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: 0; pointer-events: none;
+    transition: all .5s ease;
+  }
+  .btn-continue.visible {
+    opacity: 1; pointer-events: auto;
+  }
+  .btn-continue:hover {
+    background: rgba(245,237,224,.07);
+    border-color: rgba(245,237,224,.5);
+  }
+
+  /* ══════════════ SCENE 3 ══════════════ */
+  #s3 .card-wrap {
+    text-align: center;
+    max-width: 480px;
+  }
+  #s3 .eyebrow {
+    font-size: .7rem; letter-spacing: .25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+    opacity: .7;
+  }
+  #s3 .big-name {
+    font-family: var(--serif);
+    font-size: clamp(3.2rem, 10vw, 6rem);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1;
+    margin-bottom: 32px;
+    background: linear-gradient(135deg, var(--cream) 0%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  #s3 .detail-row {
+    display: flex; align-items: flex-start; gap: 14px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  #s3 .detail-icon {
+    width: 36px; height: 36px; flex-shrink: 0;
+    border: 1px solid rgba(201,169,110,.25);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .95rem;
+    color: var(--gold);
+  }
+  #s3 .detail-label {
+    font-size: .7rem; letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  #s3 .detail-val {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--cream);
+  }
+  #s3 .details-block {
+    background: var(--panel);
+    border: 1px solid rgba(201,169,110,.1);
+    border-radius: 20px;
+    padding: 28px 30px;
+    margin-bottom: 32px;
+    text-align: left;
+  }
+  #s3 .closing {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 480px) {
+    #s1 .sub { margin-bottom: 40px; }
+    #s3 .details-block { padding: 22px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- ══ SCENE 1 ══ -->
+<div class="scene live" id="s1">
+  <div class="ornament">Для тебя</div>
+  <h1 class="headline">Мари,<br>пойдёшь со мной<br>на <em>свидание?</em></h1>
+  <p class="sub">Каждый раз, когда мы разговариваем, хочется, чтобы это продолжалось чуть дольше.</p>
+  <div class="btn-row">
+    <button class="btn" id="yesBtn">Да, конечно</button>
+    <button class="btn" id="noBtn">Нет</button>
+  </div>
+</div>
+
+<!-- ══ SCENE 2 ══ -->
+<div class="scene" id="s2">
+  <div class="ornament">Причины</div>
+  <h2 class="sec-title">Что мне в тебе нравится</h2>
+  <p class="sec-hint">Нажми на каждую карточку</p>
+
+  <div class="progress-dots" id="dots"></div>
+
+  <div class="letters-grid" id="lettersGrid">
+
+    <div class="letter-card" data-i="0">
+      <div class="lc-front">
+        <div class="lc-icon">✦</div>
+        <div class="lc-title">Любовь</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">Твоя любовь к Мие и то, как ты о ней заботишься.</div>
+      </div>
+    </div>
+
+    <div class="letter-card" data-i="1">
+      <div class="lc-front">
+        <div class="lc-icon">◇</div>
+        <div class="lc-title">Искренность</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">В тебе чувствуется искренность, и это очень приятгивает) </div>
+      </div>
+    </div>
+
+    <div class="letter-card" data-i="2">
+      <div class="lc-front">
+        <div class="lc-icon">◈</div>
+        <div class="lc-title">Разговоры</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">В наших  разговорах есть что то легкое и тёплое, и хочется их продолжать.</div>
+      </div>
+    </div>
+
+    <div class="letter-card" data-i="3">
+      <div class="lc-front">
+        <div class="lc-icon">❧</div>
+        <div class="lc-title">Голос</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">Мягкий, тихий - его хочется слушать.</div>
+      </div>
+    </div>
+
+    <div class="letter-card" data-i="4">
+      <div class="lc-front">
+        <div class="lc-icon">⬡</div>
+        <div class="lc-title">Красота</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">И внешняя, и внутренняя - одно другого стоит.</div>
+      </div>
+    </div>
+
+    <div class="letter-card" data-i="5">
+      <div class="lc-front">
+        <div class="lc-icon">✿</div>
+        <div class="lc-title">И ещё одно</div>
+      </div>
+      <div class="lc-back">
+        <div class="lc-text">После общения с тобой остаётся улыбка - сама по себе, без причины.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="btn-continue" id="continueBtn">Узнать место встречи</button>
+</div>
+
+<!-- ══ SCENE 3 ══ -->
+<div class="scene" id="s3">
+  <div class="card-wrap">
+    <div class="eyebrow">Приглашение</div>
+    <div class="big-name">Мари</div>
+    <div class="details-block">
+      <div class="detail-row">
+        <div class="detail-icon">📍</div>
+        <div>
+          <div class="detail-label">Место</div>
+          <div class="detail-val">Ресторан «Дольче Вилла»</div>
+        </div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-icon">📅</div>
+        <div>
+          <div class="detail-label">Дата</div>
+          <div class="detail-val">15 июня 2026</div>
+        </div>
+      </div>
+      <div class="detail-row" style="margin-bottom:0">
+        <div class="detail-icon">🕟</div>
+        <div>
+          <div class="detail-label">Время</div>
+          <div class="detail-val">19:30</div>
+        </div>
+      </div>
+    </div>
+    <p class="closing">Жду нашей встречи —<br>и уже немного нервничаю.</p>
+  </div>
+</div>
+
+<script>
+/* ───────────── PARTICLES ───────────── */
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+let W, H, particles = [];
+
+const COLORS = ['#c8667a','#c9a96e','#f5ede0','#a05060'];
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Particle {
+  constructor(burst) {
+    this.reset(burst);
+  }
+  reset(burst) {
+    if (burst) {
+      this.x = burst.x + (Math.random()-.5)*80;
+      this.y = burst.y + (Math.random()-.5)*80;
+      this.vy = -(1.2 + Math.random()*2.5);
+      this.life = 1; this.maxLife = 1;
+    } else {
+      this.x = Math.random()*W;
+      this.y = H + 10;
+      this.vy = -(0.2 + Math.random()*0.6);
+      this.life = 1; this.maxLife = 1;
+    }
+    this.vx   = (Math.random()-.5)*0.8;
+    this.size = 1.2 + Math.random()*2.4;
+    this.color= COLORS[Math.floor(Math.random()*COLORS.length)];
+    this.decay= burst ? 0.012+Math.random()*0.014 : 0.002+Math.random()*0.003;
+    this.angle= Math.random()*Math.PI*2;
+    this.spin = (Math.random()-.5)*0.08;
+  }
+}
+
+for (let i=0;i<60;i++) particles.push(new Particle());
+
+function tick() {
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy;
+    p.angle += p.spin;
+    p.life -= p.decay;
+    if (p.life<=0) p.reset(false);
+    ctx.save();
+    ctx.globalAlpha = p.life*.35;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+    ctx.restore();
+  });
+  requestAnimationFrame(tick);
+}
+tick();
+
+function burst(x,y) {
+  for (let i=0;i<45;i++) particles.push(new Particle({x,y}));
+}
+
+/* ───────────── SCENE SWITCH ───────────── */
+function goTo(id) {
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('live'));
+  document.getElementById(id).classList.add('live');
+}
+
+/* ───────────── SCENE 1 ───────────── */
+const yesBtn = document.getElementById('yesBtn');
+const noBtn  = document.getElementById('noBtn');
+
+yesBtn.addEventListener('click', e=>{
+  burst(e.clientX, e.clientY);
+  setTimeout(()=>goTo('s2'), 300);
+});
+
+noBtn.addEventListener('mouseenter', function(){
+  const rect = noBtn.getBoundingClientRect();
+  const bw = rect.width, bh = rect.height;
+  const vw = window.innerWidth, vh = window.innerHeight;
+
+  // First hover: switch to fixed using current position, then move
+  if (!noBtn.classList.contains('running')) {
+    noBtn.classList.add('running');
+    noBtn.style.left = rect.left + 'px';
+    noBtn.style.top  = rect.top  + 'px';
+    noBtn.style.width = bw + 'px';
+  }
+
+  let nx, ny, tries = 0;
+  do {
+    nx = 20 + Math.random()*(vw - bw - 40);
+    ny = 20 + Math.random()*(vh - bh - 40);
+    tries++;
+  } while (
+    Math.abs(nx - parseFloat(noBtn.style.left)) < 120 &&
+    Math.abs(ny - parseFloat(noBtn.style.top))  < 80 &&
+    tries < 20
+  );
+  noBtn.style.left = nx+'px';
+  noBtn.style.top  = ny+'px';
+});
+
+/* ───────────── SCENE 2 ───────────── */
+const TOTAL = 6;
+let opened = 0;
+
+// build dots
+const dotsEl = document.getElementById('dots');
+for (let i=0;i<TOTAL;i++){
+  const d = document.createElement('div');
+  d.className='dot'; d.id='dot'+i;
+  dotsEl.appendChild(d);
+}
+
+document.querySelectorAll('.letter-card').forEach(card=>{
+  card.addEventListener('click',function(){
+    if (this.classList.contains('revealed')) return;
+    this.classList.add('revealed');
+    const i = +this.dataset.i;
+    document.getElementById('dot'+i).classList.add('done');
+    opened++;
+    burst(
+      this.getBoundingClientRect().left + this.offsetWidth/2,
+      this.getBoundingClientRect().top  + this.offsetHeight/2
+    );
+    if (opened===TOTAL) {
+      document.getElementById('continueBtn').classList.add('visible');
+    }
+  });
+});
+
+document.getElementById('continueBtn').addEventListener('click', e=>{
+  burst(e.clientX, e.clientY);
+  setTimeout(()=>goTo('s3'), 300);
+});
+</script>
+</body>
+</html>
